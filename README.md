@@ -1,127 +1,77 @@
 # sharenv
 
-This project was created with [Better-T-Stack](https://github.com/AmanVarshney01/create-better-t-stack), a modern TypeScript stack that combines React, TanStack Start, Convex, and more.
+Team `.env` vault — store, share, and export environment variables per project with role-based access.
+
+Built with [Better-T-Stack](https://github.com/AmanVarshney01/create-better-t-stack): TanStack Start, Convex, Better Auth, and shadcn/ui.
 
 ## Features
 
-- **TypeScript** - For type safety and improved developer experience
-- **TanStack Start** - SSR framework with TanStack Router
-- **TailwindCSS** - Utility-first CSS for rapid UI development
-- **Shared UI package** - shadcn/ui primitives live in `packages/ui`
-- **Convex** - Reactive backend-as-a-service platform
-- **Authentication** - Clerk
-- **Oxlint** - Oxlint + Oxfmt (linting & formatting)
-- **Turborepo** - Optimized monorepo build system
+- **Project vaults** — personal or team-scoped projects with dev / staging / production environments
+- **Encrypted secrets** — AES-256-GCM at rest via Convex
+- **Role-based access** — owner, editor, viewer roles for team projects
+- **`.env` native** — paste, merge, copy, or download `.env` files
+- **Better Auth** — email/password sign-in via Convex
 
 ## Getting Started
 
-First, install the dependencies:
-
 ```bash
 pnpm install
+pnpm dev:setup    # configure Convex (first time)
+cp apps/web/.env.example apps/web/.env   # then fill in your values
+pnpm dev
 ```
 
-## Convex Setup
+Open [http://localhost:3001](http://localhost:3001).
 
-This project uses Convex as a backend. You'll need to set up Convex before running the app:
+## Environment variables
+
+### Web app (`apps/web/.env`)
 
 ```bash
-pnpm run dev:setup
+VITE_CONVEX_URL=https://your-deployment.convex.cloud
+VITE_CONVEX_SITE_URL=https://your-deployment.convex.site
+VITE_SITE_URL=http://localhost:3001
 ```
 
-Follow the prompts to create a new Convex project and connect it to your application.
-
-Copy environment variables from `packages/backend/.env.local` to `apps/*/.env`.
-
-### Clerk Authentication Setup
-
-- Follow the guide: [Convex + Clerk](https://docs.convex.dev/auth/clerk)
-- Set `CLERK_JWT_ISSUER_DOMAIN` in Convex Dashboard
-- Set `VITE_CLERK_PUBLISHABLE_KEY` in `apps/web/.env`
-- Set `CLERK_SECRET_KEY` in `apps/web/.env` for Clerk server middleware
-
-Then, run the development server:
+### Convex deployment
 
 ```bash
-pnpm run dev
+npx convex env set BETTER_AUTH_SECRET "$(openssl rand -base64 32)"
+npx convex env set ENCRYPTION_KEY "$(openssl rand -hex 32)"
+npx convex env set SITE_URL http://localhost:3001
 ```
 
-Open [http://localhost:3001](http://localhost:3001) in your browser to see the web application.
-Your app will connect to the Convex cloud backend automatically.
+`SITE_URL` must match `VITE_SITE_URL` exactly.
 
-## UI Customization
+See [SECURITY.md](./SECURITY.md) for the full secrets checklist and audit notes.
 
-React web apps in this stack share shadcn/ui primitives through `packages/ui`.
-
-- Change design tokens and global styles in `packages/ui/src/styles/globals.css`
-- Update shared primitives in `packages/ui/src/components/*`
-- Adjust shadcn aliases or style config in `packages/ui/components.json` and `apps/web/components.json`
-
-### Add more shared components
-
-Run this from the project root to add more primitives to the shared UI package:
+## Deployment (Vercel)
 
 ```bash
-npx shadcn@latest add accordion dialog popover sheet table -c packages/ui
+pnpm deploy:setup          # link Vercel project
+pnpm env:preview           # sync env vars (after editing apps/web/.env)
+pnpm deploy                # preview deploy
 ```
 
-Import shared components like this:
+Update both `VITE_SITE_URL` (Vercel) and `SITE_URL` (Convex) to your deployed URL.
 
-```tsx
-import { Button } from "@sharenv/ui/components/button";
-```
+## Scripts
 
-### Add app-specific blocks
+| Command            | Description        |
+| ------------------ | ------------------ |
+| `pnpm dev`         | Start Convex + web |
+| `pnpm dev:web`     | Web only           |
+| `pnpm dev:server`  | Convex only        |
+| `pnpm build`       | Build all apps     |
+| `pnpm check`       | Lint + format      |
+| `pnpm deploy:prod` | Production deploy  |
 
-If you want to add app-specific blocks instead of shared primitives, run the shadcn CLI from `apps/web`.
-
-## Deployment
-
-### Vercel Services
-
-- Target: web
-- Config: `vercel.json`
-- Link the project first: pnpm run deploy:setup
-- Local Vercel dev: pnpm run dev:vercel
-- Sync preview env: pnpm run env:preview
-- Sync production env: pnpm run env:production
-- Dry-run check (no upload): pnpm run deploy:check
-- Preview deploy: pnpm run deploy
-- Production deploy: pnpm run deploy:prod
-  Vercel Services share project environment variables, but deploys do not upload local `.env` files automatically. Link the project with `vercel link`, then run the env sync command before your first deploy (otherwise the deployment starts with no env vars), or pass one-off envs with `vercel deploy -e KEY=value`.
-  Pass Vercel CLI flags to the env sync command directly, for example: `pnpm run env:production --scope your-team`.
-
-For more details, see the guide on [Deploying to Vercel](https://www.better-t-stack.dev/docs/guides/vercel).
-
-## Git Hooks and Formatting
-
-- Run checks: `pnpm run check`
-
-## Project Structure
+## Project structure
 
 ```
 sharenv/
-├── apps/
-│   ├── web/         # Frontend application (React + TanStack Start)
-├── packages/
-│   ├── ui/          # Shared shadcn/ui components and styles
-│   ├── backend/     # Convex backend functions and schema
-│   │   ├── convex/    # Convex functions and schema
-│   │   └── .env.local # Convex environment variables
+├── apps/web/              # TanStack Start frontend
+├── packages/backend/      # Convex functions + schema
+├── packages/ui/           # Shared shadcn/ui components
+└── packages/env/          # Validated env vars
 ```
-
-## Available Scripts
-
-- `pnpm run dev`: Start all applications in development mode
-- `pnpm run build`: Build all applications
-- `pnpm run dev:web`: Start only the web application
-- `pnpm run dev:setup`: Setup and configure your Convex project
-- `pnpm run check-types`: Check TypeScript types across all apps
-- `pnpm run check`: Run Oxlint and Oxfmt
-- `pnpm run deploy:setup`: Link this repo to a Vercel project (first-time setup)
-- `pnpm run dev:vercel`: Run the Vercel Services dev environment locally
-- `pnpm run env:preview`: Sync local env files to the Vercel preview environment
-- `pnpm run env:production`: Sync local env files to the Vercel production environment
-- `pnpm run deploy`: Create a Vercel preview deployment
-- `pnpm run deploy:prod`: Deploy to Vercel production
-- `pnpm run deploy:check`: Dry-run a deploy to preview framework detection and included files without uploading

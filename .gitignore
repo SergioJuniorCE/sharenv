@@ -53,3 +53,7 @@ coverage
 .cache
 tmp
 temp
+
+# Local tooling (not part of the app)
+terminals/
+mcps/
